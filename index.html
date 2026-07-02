@@ -1,0 +1,1016 @@
+אני<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ניהול הצבעות — פריימריז הדמוקרטים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;800;900&family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F1EA; --surface:#FCFAF5; --surface-2:#FFFFFF;
+  --ink:#16243B; --ink-soft:#45556B; --muted:#8A93A1;
+  --line:#E6E1D5; --line-soft:#EFEBE0;
+  --accent:#2E5AAC; --accent-strong:#21407D; --accent-soft:#E8EEF8; --accent-line:#D7E2F4;
+  --warn:#92610F; --warn-soft:rgba(183,121,31,.10); --warn-line:rgba(183,121,31,.22);
+  --ok:#246B4D; --ok-soft:rgba(47,125,91,.12);
+  --danger:#B23A48;
+  --font-display:'Frank Ruhl Libre','Noto Serif Hebrew',Georgia,'Times New Roman',serif;
+  --font-body:'Assistant','Heebo',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --shadow-sm:0 1px 2px rgba(22,36,59,.05);
+  --shadow-md:0 1px 2px rgba(22,36,59,.04), 0 4px 16px rgba(22,36,59,.05);
+  --shadow-lg:0 8px 28px rgba(22,36,59,.16), 0 2px 6px rgba(22,36,59,.08);
+}
+*{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html,body{ margin:0; padding:0; }
+h1,h2,h3,p{ margin:0; }
+button{ font-family:inherit; }
+body{
+  font-family:var(--font-body); color:var(--ink); min-block-size:100vh;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  background:
+    radial-gradient(1100px 560px at 100% -8%, rgba(46,90,172,.055), transparent 60%),
+    radial-gradient(900px 480px at 0% 112%, rgba(178,58,72,.04), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+::selection{ background:var(--accent-soft); color:var(--accent-strong); }
+
+/* ---------- Header ---------- */
+.app-header{
+  position:sticky; inset-block-start:0; z-index:40;
+  background:rgba(244,241,234,.82); backdrop-filter:saturate(1.4) blur(10px);
+  -webkit-backdrop-filter:saturate(1.4) blur(10px);
+  border-block-end:1px solid var(--line);
+}
+.header-inner{
+  max-inline-size:1200px; margin-inline:auto; padding:1rem clamp(1rem,3vw,2rem);
+  display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+}
+.brand-title{ font-family:var(--font-display); font-weight:800; font-size:1.5rem; color:var(--ink); letter-spacing:.2px; }
+.brand-sub{ color:var(--ink-soft); font-size:.9rem; margin-block-start:.15rem; }
+.header-stats{ margin-block-start:.55rem; display:flex; align-items:center; gap:.5rem; font-size:.85rem; color:var(--ink-soft); flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+.header-stats .dot{ color:var(--muted); }
+.stat-ok{ color:var(--ok); font-weight:600; }
+.stat-warn{ color:var(--warn); font-weight:600; }
+.header-actions{ display:flex; gap:.5rem; flex-wrap:wrap; }
+
+/* ---------- Buttons ---------- */
+.btn{
+  font-family:inherit; font-weight:600; font-size:.92rem; line-height:1;
+  padding:.62rem 1rem; border-radius:10px; border:1px solid transparent; cursor:pointer;
+  display:inline-flex; align-items:center; gap:.4rem; white-space:nowrap;
+  transition:transform .12s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn:active{ transform:translateY(1px); }
+.btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.btn-primary{ background:var(--accent); color:#fff; box-shadow:0 1px 2px rgba(33,64,125,.25), 0 2px 8px rgba(46,90,172,.18); }
+.btn-primary:hover{ background:var(--accent-strong); transform:translateY(-1px); box-shadow:0 2px 4px rgba(33,64,125,.3), 0 8px 18px rgba(46,90,172,.22); }
+.btn-soft{ background:var(--accent-soft); color:var(--accent-strong); border-color:var(--accent-line); }
+.btn-soft:hover{ background:#dce6f7; }
+.btn-ghost{ background:transparent; color:var(--ink-soft); border-color:var(--line); }
+.btn-ghost:hover{ background:rgba(0,0,0,.03); color:var(--ink); }
+.btn-danger{ background:var(--danger); color:#fff; }
+.btn-danger:hover{ background:#9c3140; transform:translateY(-1px); }
+.btn-reset{ color:var(--ink-soft); }
+.btn-reset:hover{ color:var(--danger); border-color:rgba(178,58,72,.4); background:rgba(178,58,72,.05); }
+.btn-sm{ padding:.46rem .8rem; font-size:.85rem; border-radius:9px; }
+
+.icon-btn{
+  display:inline-grid; place-items:center; inline-size:30px; block-size:30px;
+  border-radius:8px; border:1px solid transparent; background:transparent; color:var(--muted); cursor:pointer;
+  transition:color .15s ease, background .15s ease;
+}
+.icon-btn:hover{ color:var(--danger); background:rgba(178,58,72,.08); }
+.icon-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+/* ---------- Layout ---------- */
+.layout{
+  max-inline-size:1200px; margin-inline:auto; padding:1.6rem clamp(1rem,3vw,2rem) 4rem;
+  display:grid; grid-template-columns:1fr minmax(300px,344px); gap:1.5rem; align-items:start;
+}
+.col-head{ display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-block-end:1rem; }
+.col-title{ font-family:var(--font-display); font-weight:700; font-size:1.2rem; color:var(--ink); letter-spacing:.2px; }
+.col-tally{ position:sticky; inset-block-start:88px; }
+
+/* ---------- Cards ---------- */
+.card{ background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow-md); }
+.voter-list{ display:flex; flex-direction:column; gap:1rem; }
+.voter-card{ padding:1.1rem 1.2rem; transition:box-shadow .2s ease, transform .2s ease, border-color .2s ease; }
+.voter-card:hover{ box-shadow:0 2px 4px rgba(22,36,59,.05), 0 12px 28px rgba(22,36,59,.08); border-color:#dcd6c8; }
+.voter-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; margin-block-end:.9rem; }
+.voter-name{ font-size:1.1rem; font-weight:600; color:var(--ink); white-space:normal; overflow:visible; text-overflow:clip; }
+.voter-meta{ display:flex; align-items:center; gap:.5rem; flex:none; }
+.voter-body{ }
+.chips{ display:flex; flex-wrap:wrap; gap:.4rem; margin-block-end:.7rem; }
+.chips-empty{ font-size:.86rem; color:var(--muted); padding:.2rem 0; }
+.chip{
+  display:inline-flex; align-items:center; gap:.35rem;
+  background:var(--accent-soft); color:var(--accent-strong); border:1px solid var(--accent-line);
+  padding-block:.3rem; padding-inline-start:.65rem; padding-inline-end:.3rem;
+  border-radius:999px; font-size:.86rem; font-weight:600; animation:pop .25s ease both;
+}
+.chip-name{ max-inline-size:14ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chip-x{
+  inline-size:18px; block-size:18px; border-radius:999px; border:none; flex:none;
+  background:rgba(33,64,125,.12); color:var(--accent-strong); cursor:pointer;
+  display:grid; place-items:center; font-size:1rem; line-height:1; padding:0;
+  transition:background .15s ease, color .15s ease;
+}
+.chip-x:hover{ background:var(--danger); color:#fff; }
+.add-slot{
+  font-family:inherit; font-weight:600; font-size:.88rem; color:var(--accent-strong);
+  background:transparent; border:1.5px dashed var(--accent-line); border-radius:10px;
+  padding:.52rem .9rem; cursor:pointer; transition:background .15s ease, border-color .15s ease, color .15s ease;
+}
+.add-slot:hover{ background:var(--accent-soft); border-color:var(--accent); }
+.add-slot.is-disabled{ color:var(--muted); border-color:var(--line); cursor:not-allowed; }
+.add-slot.is-disabled:hover{ background:transparent; border-color:var(--line); }
+
+.count-badge{ font-size:.8rem; font-weight:700; padding:.3rem .6rem; border-radius:999px; font-variant-numeric:tabular-nums; white-space:nowrap; transition:background .2s ease, color .2s ease; }
+.badge-ok{ background:var(--ok-soft); color:var(--ok); }
+.badge-warn{ background:var(--warn-soft); color:var(--warn); }
+.badge-full{ background:var(--accent-soft); color:var(--accent-strong); }
+
+.voter-warn{ margin-block-start:.65rem; font-size:.84rem; color:var(--warn); background:var(--warn-soft); border:1px solid var(--warn-line); padding:.45rem .7rem; border-radius:9px; display:flex; align-items:center; gap:.4rem; }
+.voter-valid{ margin-block-start:.65rem; font-size:.82rem; color:var(--ok); display:flex; align-items:center; gap:.35rem; opacity:.92; }
+
+/* ---------- Names (inline editable) ---------- */
+.name{
+  font-family:inherit; background:transparent; border:1px solid transparent; cursor:text; color:inherit;
+  padding:.16rem .4rem; border-radius:7px; text-align:start; max-inline-size:100%;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  transition:background .15s ease, border-color .15s ease;
+}
+.name:hover{ background:rgba(0,0,0,.035); border-color:var(--line); }
+.name:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+.inline-edit{
+  font-family:inherit; font-size:inherit; font-weight:inherit; color:var(--ink);
+  padding:.16rem .4rem; border:1px solid var(--accent); border-radius:7px; background:#fff;
+  box-shadow:0 0 0 3px var(--accent-soft); outline:none; max-inline-size:100%; min-inline-size:8ch;
+}
+
+/* ---------- Tally / Summary ---------- */
+.tally-card{ padding:1.1rem 1.1rem 1.2rem; }
+.tally-head{ margin-block-end:.35rem; }
+.tally-sub{ font-size:.82rem; color:var(--muted); margin-block-end:.85rem; font-variant-numeric:tabular-nums; }
+.tally-toggle{ display:none; font-family:inherit; font-weight:600; font-size:.82rem; color:var(--accent-strong); background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:8px; padding:.4rem .7rem; cursor:pointer; margin-block-end:.7rem; }
+.tally-list{ display:flex; flex-direction:column; }
+.tally-row{ position:relative; border-radius:10px; overflow:hidden; }
+.tally-row + .tally-row{ margin-block-start:.2rem; }
+.tally-bar{ position:absolute; inset-block:0; inset-inline-start:0; inline-size:0; background:rgba(22,36,59,.05); transition:inline-size .5s cubic-bezier(.2,.7,.2,1); }
+.tally-row.is-leader .tally-bar{ background:rgba(46,90,172,.15); }
+.tally-row.is-zero .tally-bar{ background:transparent; }
+.tally-content{ position:relative; display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.5rem .55rem; }
+.tally-main{ display:flex; align-items:center; gap:.5rem; min-inline-size:0; }
+.rank{ inline-size:22px; block-size:22px; border-radius:6px; display:inline-grid; place-items:center; font-size:.76rem; font-weight:700; flex:none; font-variant-numeric:tabular-nums; }
+.rank-1{ background:var(--accent); color:#fff; }
+.rank-2{ background:#cfd9ea; color:var(--accent-strong); }
+.rank-3{ background:#e3ddcc; color:var(--ink-soft); }
+.rank-none{ background:transparent; }
+.cand-name{ font-weight:600; font-size:.95rem; color:var(--ink); }
+.tally-row.is-zero .cand-name{ color:var(--ink-soft); }
+.tally-side{ display:flex; align-items:center; gap:.15rem; flex:none; }
+.vote-count{ font-variant-numeric:tabular-nums; font-weight:700; font-size:1.02rem; color:var(--ink); min-inline-size:1.4ch; text-align:center; }
+.tally-row.is-zero .vote-count{ color:var(--muted); }
+.row-del{ inline-size:26px; block-size:26px; opacity:0; transition:opacity .15s ease, color .15s ease, background .15s ease; }
+.tally-row:hover .row-del, .tally-row:focus-within .row-del{ opacity:1; }
+@media (hover:none){ .row-del{ opacity:.5; } }
+.tally-head-actions{ display:flex; gap:.4rem; flex-wrap:wrap; }
+.vote-step{
+  inline-size:24px; block-size:24px; border-radius:7px; border:1px solid var(--line);
+  background:var(--surface-2); color:var(--ink-soft); cursor:pointer; flex:none;
+  display:grid; place-items:center; font-size:1.05rem; line-height:1; padding:0; font-weight:700;
+  transition:background .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease;
+}
+.vote-step:hover:not(:disabled){ border-color:var(--accent); color:var(--accent-strong); background:var(--accent-soft); }
+.vote-step-minus:hover:not(:disabled){ border-color:var(--danger); color:var(--danger); background:rgba(178,58,72,.07); }
+.vote-step:disabled{ opacity:.3; cursor:not-allowed; }
+.vote-step:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+
+/* ---------- Menu (candidate picker) ---------- */
+#menuRoot{ position:fixed; z-index:61; }
+.menu{
+  position:fixed; inline-size:min(300px, calc(100vw - 24px));
+  background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
+  box-shadow:var(--shadow-lg); overflow:hidden; animation:menuIn .14s ease both;
+}
+.menu-search{ padding:.5rem; border-block-end:1px solid var(--line-soft); }
+.menu-search input{ inline-size:100%; font-family:inherit; font-size:.9rem; padding:.45rem .6rem; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); outline:none; }
+.menu-search input:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.menu-list{ max-block-size:264px; overflow:auto; padding:.3rem; }
+.menu-item{ inline-size:100%; display:flex; align-items:center; justify-content:space-between; gap:.5rem; font-family:inherit; font-size:.9rem; font-weight:500; color:var(--ink); background:transparent; border:none; border-radius:8px; padding:.5rem .6rem; cursor:pointer; text-align:start; transition:background .12s ease; }
+.menu-item:hover, .menu-item:focus-visible{ background:var(--accent-soft); outline:none; }
+.menu-item-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.menu-item-votes{ font-size:.76rem; color:var(--muted); font-variant-numeric:tabular-nums; flex:none; }
+.menu-empty{ padding:1rem; text-align:center; color:var(--muted); font-size:.88rem; }
+
+/* ---------- Modal ---------- */
+.modal-root{ position:fixed; inset:0; z-index:80; display:grid; place-items:center; }
+.modal-backdrop{ position:absolute; inset:0; background:rgba(22,36,59,.34); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); animation:fade .15s ease both; }
+.modal{ position:relative; inline-size:min(420px, calc(100vw - 32px)); background:var(--surface-2); border:1px solid var(--line); border-radius:16px; box-shadow:0 20px 50px rgba(22,36,59,.3); padding:1.5rem; animation:modalIn .18s cubic-bezier(.2,.7,.2,1) both; }
+.modal-title{ font-family:var(--font-display); font-size:1.3rem; font-weight:700; color:var(--ink); margin-block-end:.5rem; }
+.modal-msg{ color:var(--ink-soft); font-size:.96rem; line-height:1.55; margin-block-end:1.3rem; }
+.modal-actions{ display:flex; gap:.6rem; justify-content:flex-start; }
+/* ---------- Transfer mode (pick source → target inside the tally) ---------- */
+.transfer-banner{ display:flex; align-items:center; gap:.4rem; font-size:.84rem; font-weight:600; color:var(--accent-strong); background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:9px; padding:.5rem .7rem; margin-block-end:.7rem; line-height:1.4; }
+.transfer-banner.step-2{ color:var(--warn); background:var(--warn-soft); border-color:var(--warn-line); }
+#transferBtn.is-active{ background:var(--accent); color:#fff; border-color:transparent; }
+.tally-card.is-transfer .vote-step, .tally-card.is-transfer .row-del{ display:none; }
+.tally-card.is-transfer .name{ pointer-events:none; }
+.tally-card.is-transfer .tally-row{ cursor:pointer; }
+.tally-card.is-transfer .tally-row .tally-content{ transition:background .15s ease; }
+.tally-card.is-transfer .tally-row:hover .tally-content{ background:rgba(46,90,172,.10); }
+.tally-row.is-source .tally-content{ background:rgba(178,58,72,.12) !important; }
+.tally-row.is-source .cand-name{ color:var(--danger); }
+.src-tag{ font-size:.7rem; font-weight:700; color:#fff; background:var(--danger); border-radius:999px; padding:.12rem .5rem; margin-inline-start:.45rem; white-space:nowrap; }
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(14px);
+  background:var(--ink); color:#fff; padding:.7rem 1.15rem; border-radius:10px;
+  font-size:.9rem; font-weight:600; box-shadow:0 8px 24px rgba(22,36,59,.28);
+  opacity:0; pointer-events:none; z-index:90; display:flex; align-items:center; gap:.45rem;
+  transition:opacity .2s ease, transform .2s ease;
+}
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ---------- Empty states ---------- */
+.empty{ text-align:center; padding:3rem 1.5rem; border:1.5px dashed var(--line); border-radius:16px; background:rgba(255,255,255,.4); }
+.empty-icon{ color:#c6bfac; margin-block-end:1rem; }
+.empty-title{ font-family:var(--font-display); font-size:1.2rem; font-weight:700; color:var(--ink); margin-block-end:.4rem; }
+.empty-text{ color:var(--ink-soft); font-size:.92rem; margin-block-end:1.3rem; max-inline-size:34ch; margin-inline:auto; line-height:1.55; }
+.empty-aside{ text-align:center; padding:1.6rem .5rem; }
+.empty-aside .empty-icon{ margin-block-end:.7rem; }
+.empty-aside .empty-title{ font-size:1.02rem; }
+.empty-aside .empty-text{ font-size:.85rem; margin-block-end:1rem; }
+
+/* ---------- Animations ---------- */
+@keyframes rise{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+@keyframes pop{ from{ opacity:0; transform:translateY(6px) scale(.98); } to{ opacity:1; transform:none; } }
+@keyframes menuIn{ from{ opacity:0; transform:translateY(-4px) scale(.98); } to{ opacity:1; transform:none; } }
+@keyframes fade{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes modalIn{ from{ opacity:0; transform:translateY(8px) scale(.97); } to{ opacity:1; transform:none; } }
+.enter > *{ animation:rise .5s cubic-bezier(.2,.7,.2,1) both; }
+.enter > *:nth-child(1){ animation-delay:0s; }
+.enter > *:nth-child(2){ animation-delay:.05s; }
+.enter > *:nth-child(3){ animation-delay:.1s; }
+.enter > *:nth-child(4){ animation-delay:.15s; }
+.enter > *:nth-child(5){ animation-delay:.2s; }
+.enter > *:nth-child(6){ animation-delay:.25s; }
+.enter > *:nth-child(7){ animation-delay:.3s; }
+.enter > *:nth-child(8){ animation-delay:.35s; }
+.enter > *:nth-child(n+9){ animation-delay:.4s; }
+.just-added{ animation:pop .35s cubic-bezier(.2,.7,.2,1) both !important; }
+
+/* ---------- Responsive ---------- */
+@media (max-width:980px){
+  .layout{ grid-template-columns:1fr; gap:1.1rem; }
+  .col-tally{ position:static; order:-1; inset-block-start:auto; }
+  .tally-toggle{ display:inline-flex; }
+  .tally-card.tally-collapsed .tally-list .tally-row:nth-child(n+4){ display:none; }
+}
+@media (max-width:560px){
+  .brand-title{ font-size:1.3rem; }
+  .header-actions{ inline-size:100%; }
+  .header-actions .btn{ flex:1 1 auto; justify-content:center; }
+  .voter-head{ flex-wrap:wrap; }
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <h1 class="brand-title">ניהול הצבעות בפריימריז</h1>
+      <p class="brand-sub">סימולציה פנימית — המפלגה הדמוקרטית</p>
+      <div class="header-stats" id="headerStats"></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" data-action="add-voter">+ הוסף פקוד</button>
+      <button class="btn btn-soft" data-action="add-candidate">+ הוסף מועמד</button>
+      <button class="btn btn-ghost" data-action="copy" title="העתקת רשימת הפקודים והבחירות">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+        העתק רשימה
+      </button>
+      <button class="btn btn-ghost btn-reset" data-action="reset" title="איפוס כל הנתונים">איפוס</button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="col col-voters">
+    <div class="col-head">
+      <h2 class="col-title">פקודים</h2>
+      <button class="btn btn-primary btn-sm" data-action="add-voter">+ הוסף פקוד</button>
+    </div>
+    <div class="voter-list" id="voterList"></div>
+  </section>
+
+  <aside class="col col-tally">
+    <div class="card tally-card tally-collapsed" id="tallyCard">
+      <div class="col-head tally-head">
+        <h2 class="col-title">סיכום קולות</h2>
+        <div class="tally-head-actions">
+          <button class="btn btn-ghost btn-sm" id="transferBtn" data-action="open-transfer" title="העברת קול בין מועמדים — לחיצה על מועמד להורדה ואז על מועמד להוספה">⇄ העבר קול</button>
+          <button class="btn btn-soft btn-sm" data-action="add-candidate">+ מועמד</button>
+        </div>
+      </div>
+      <div class="tally-sub" id="tallyCount"></div>
+      <div class="transfer-banner" id="transferBanner" hidden></div>
+      <button class="tally-toggle" id="tallyToggle" data-action="toggle-tally">הצג הכל</button>
+      <div class="tally-list" id="tallyList"></div>
+    </div>
+  </aside>
+</main>
+
+<div id="menuRoot" hidden></div>
+<div class="modal-root" id="modalRoot" hidden></div>
+
+<script>
+"use strict";
+(function(){
+  /* ---------- Constants ---------- */
+  const KEY = "democrats-primary-sim:v1";
+  const MIN = 6, MAX = 8;
+  const TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7"/><path d="M10 11v6M14 11v6"/></svg>';
+  const ICON_PEOPLE = '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 6.4a3 3 0 0 1 0 5.9"/><path d="M17.6 19a5.5 5.5 0 0 0-2.7-4.7"/></svg>';
+  const ICON_BALLOT = '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';
+
+  /* ---------- Element refs ---------- */
+  const headerStatsEl = document.getElementById("headerStats");
+  const voterListEl = document.getElementById("voterList");
+  const tallyListEl = document.getElementById("tallyList");
+  const tallyCountEl = document.getElementById("tallyCount");
+  const tallyCardEl = document.getElementById("tallyCard");
+  const tallyToggleEl = document.getElementById("tallyToggle");
+  const transferBtnEl = document.getElementById("transferBtn");
+  const transferBannerEl = document.getElementById("transferBanner");
+  const menuRoot = document.getElementById("menuRoot");
+  const modalRoot = document.getElementById("modalRoot");
+
+  /* ---------- State ---------- */
+  let state = load();
+  let firstRender = true;
+  let tallyCollapsed = true;
+  let uidCounter = 0;
+  const justAdded = new Set();
+
+  // menu state
+  let openMenuVoterId = null;
+  let menuQuery = "";
+
+  // transfer mode: click a candidate to take a vote from, then a candidate to give it to
+  let transferMode = false;
+  let transferFrom = null;
+
+  /* ---------- Utils ---------- */
+  function uid(){
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch(e){}
+    return "id-" + (++uidCounter) + "-" + Math.floor(performance.now() * 1000);
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  }
+  const findVoter = id => state.voters.find(v => v.id === id);
+  const findCandidate = id => state.candidates.find(c => c.id === id);
+
+  /* ---------- Persistence ---------- */
+  function load(){
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return { candidates: [], voters: [] };
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== "object") return { candidates: [], voters: [] };
+      const candidates = Array.isArray(data.candidates)
+        ? data.candidates.filter(c => c && c.id && typeof c.name === "string").map(c => ({ id: String(c.id), name: c.name }))
+        : [];
+      const validIds = new Set(candidates.map(c => c.id));
+      const voters = Array.isArray(data.voters)
+        ? data.voters.filter(v => v && v.id && typeof v.name === "string").map(v => ({
+            id: String(v.id),
+            name: v.name,
+            selections: Array.isArray(v.selections)
+              ? [...new Set(v.selections.filter(id => validIds.has(id)))].slice(0, MAX)
+              : []
+          }))
+        : [];
+      return { candidates, voters };
+    } catch(e){
+      console.warn("load failed:", e);
+      return { candidates: [], voters: [] };
+    }
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch(e){ console.warn("save failed:", e); }
+  }
+  function commit(){ save(); render(); }
+
+  /* ---------- Derived ---------- */
+  function voteCount(candId){
+    let n = 0;
+    for (const v of state.voters) if (v.selections.includes(candId)) n++;
+    return n;
+  }
+  function computeTally(){
+    const rows = state.candidates.map(c => ({ candidate: c, votes: voteCount(c.id) }));
+    rows.sort((a, b) => b.votes - a.votes || a.candidate.name.localeCompare(b.candidate.name, "he"));
+    return rows;
+  }
+  function voterStatus(v){
+    const n = v.selections.length;
+    return { count: n, belowMin: n < MIN, full: n >= MAX, valid: n >= MIN && n <= MAX };
+  }
+  // Build the shareable text: each voter's name in *asterisks*, then one candidate per line.
+  function buildExportText(){
+    return state.voters.map(v => {
+      const lines = ["*" + v.name + "*"];
+      v.selections.forEach(cid => {
+        const c = findCandidate(cid);
+        if (c) lines.push(c.name);
+      });
+      return lines.join("\n");
+    }).join("\n\n");
+  }
+
+  /* ---------- Data operations ---------- */
+  function addVoter(){
+    const id = uid();
+    state.voters.push({ id, name: "פקוד " + (state.voters.length + 1), selections: [] });
+    justAdded.add(id);
+    commit();
+    return id;
+  }
+  function renameVoter(id, name){ const v = findVoter(id); if (v){ v.name = name; commit(); } }
+  function deleteVoter(id){ state.voters = state.voters.filter(v => v.id !== id); commit(); }
+
+  function addCandidate(){
+    const id = uid();
+    state.candidates.push({ id, name: "מועמד " + (state.candidates.length + 1) });
+    justAdded.add(id);
+    commit();
+    return id;
+  }
+  function renameCandidate(id, name){ const c = findCandidate(id); if (c){ c.name = name; commit(); } }
+  function deleteCandidate(id){
+    state.candidates = state.candidates.filter(c => c.id !== id);
+    state.voters.forEach(v => { v.selections = v.selections.filter(cid => cid !== id); });
+    commit();
+  }
+
+  function addSelection(voterId, candId){
+    const v = findVoter(voterId);
+    if (!v) return;
+    if (v.selections.length >= MAX) return;
+    if (v.selections.includes(candId)) return;
+    if (!findCandidate(candId)) return;
+    v.selections.push(candId);
+    commit();
+  }
+  function removeSelection(voterId, candId){
+    const v = findVoter(voterId);
+    if (!v) return;
+    v.selections = v.selections.filter(id => id !== candId);
+    commit();
+  }
+
+  /* ---------- Candidate-level (auto-pick voter) operations ---------- */
+  const candName = id => { const c = findCandidate(id); return c ? c.name : ""; };
+  function pickRandom(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+  // Whether a standalone +/− is currently possible for a candidate (used to enable/disable buttons).
+  const canRemoveVote = candId => state.voters.some(v => v.selections.includes(candId));
+  const canAddVote = candId => state.voters.some(v => !v.selections.includes(candId) && v.selections.length < MAX);
+
+  // Remove one vote for candId. Prefer voters that stay at/above MIN afterwards. Mutates only; returns the voter or null.
+  function pluckVoteFrom(candId){
+    if (!findCandidate(candId)) return null;
+    const holders = state.voters.filter(v => v.selections.includes(candId));
+    if (!holders.length) return null;
+    const safe = holders.filter(v => v.selections.length > MIN);
+    const v = pickRandom(safe.length ? safe : holders);
+    v.selections = v.selections.filter(id => id !== candId);
+    return v;
+  }
+  // Add one vote for candId. Only voters with room who don't already have it; prefer those below MIN. Returns voter or null.
+  function grantVoteTo(candId){
+    if (!findCandidate(candId)) return null;
+    const eligible = state.voters.filter(v => !v.selections.includes(candId) && v.selections.length < MAX);
+    if (!eligible.length) return null;
+    const needy = eligible.filter(v => v.selections.length < MIN);
+    const v = pickRandom(needy.length ? needy : eligible);
+    v.selections.push(candId);
+    return v;
+  }
+  // Move one vote from fromId to toId using a single voter who has fromId but NOT toId.
+  // Count per voter is unchanged, so MAX is never an obstacle. Returns {voter} or {error}.
+  function transferVote(fromId, toId){
+    if (fromId === toId) return { error: "same" };
+    if (!findCandidate(fromId) || !findCandidate(toId)) return { error: "missing" };
+    const pool = state.voters.filter(v => v.selections.includes(fromId) && !v.selections.includes(toId));
+    if (!pool.length) return { error: "none" };
+    const v = pickRandom(pool);
+    v.selections = v.selections.filter(id => id !== fromId);
+    v.selections.push(toId);
+    return { voter: v };
+  }
+
+  function onCandidateMinus(candId){
+    const v = pluckVoteFrom(candId);
+    if (!v){ showToast("אין קולות להורדה למועמד זה"); return; }
+    commit();
+    showToast('הורד קול מ־“' + candName(candId) + "” · הפקוד " + v.name);
+  }
+  function onCandidatePlus(candId){
+    const v = grantVoteTo(candId);
+    if (!v){ showToast("אין פקוד פנוי (כולם מלאים או כבר מצביעים לו)"); return; }
+    commit();
+    showToast('נוסף קול ל־“' + candName(candId) + "” · הפקוד " + v.name);
+  }
+  // Enter/leave transfer mode (toggled from the tally header).
+  function toggleTransferMode(){
+    if (!transferMode){
+      if (state.candidates.length < 2){ showToast("צריך לפחות שני מועמדים להעברה"); return; }
+      transferMode = true; transferFrom = null;
+    } else {
+      transferMode = false; transferFrom = null;
+    }
+    render();
+  }
+  // A candidate row was clicked while in transfer mode.
+  function onTransferPick(candId){
+    if (!findCandidate(candId)) return;
+    if (!transferFrom){ transferFrom = candId; render(); return; }         // step 1: choose source
+    if (candId === transferFrom){ transferFrom = null; render(); return; } // click source again → cancel
+    const res = transferVote(transferFrom, candId);                        // step 2: choose target → execute
+    if (res.error === "none"){
+      showToast('אין פקוד שמצביע ל“' + candName(transferFrom) + '” אך לא ל“' + candName(candId) + "”");
+      return; // keep the source selected so another target can be chosen
+    }
+    if (res.error){ showToast("הפעולה נכשלה"); return; }
+    const fromNm = candName(transferFrom), toNm = candName(candId), voterNm = res.voter.name;
+    transferFrom = null;
+    commit(); // re-renders; stays in transfer mode for the next move
+    showToast('הועבר קול: “' + fromNm + '” → “' + toNm + "” · הפקוד " + voterNm);
+  }
+
+  /* ---------- Rendering ---------- */
+  function render(){
+    // Keep transfer mode consistent with the current candidate list.
+    if (transferMode && state.candidates.length < 2){ transferMode = false; transferFrom = null; }
+    if (transferFrom && !findCandidate(transferFrom)) transferFrom = null;
+    renderHeader();
+    renderVoters();
+    renderTally();
+    renderTransferBar();
+    syncMenu();
+    if (firstRender){
+      voterListEl.classList.add("enter");
+      tallyListEl.classList.add("enter");
+      setTimeout(() => { voterListEl.classList.remove("enter"); tallyListEl.classList.remove("enter"); }, 850);
+      firstRender = false;
+    }
+    justAdded.clear();
+  }
+
+  function renderHeader(){
+    const vCount = state.voters.length, cCount = state.candidates.length;
+    const below = state.voters.filter(v => v.selections.length < MIN).length;
+    let statusHTML = "";
+    if (vCount > 0){
+      statusHTML = below === 0
+        ? '<span class="dot">·</span><span class="stat-ok">✓ כל הפקודים תקינים</span>'
+        : '<span class="dot">·</span><span class="stat-warn">' + below + " " + (below === 1 ? "פקוד" : "פקודים") + " מתחת למינימום</span>";
+    }
+    headerStatsEl.innerHTML =
+      "<span>" + vCount + " " + (vCount === 1 ? "פקוד" : "פקודים") + "</span>" +
+      '<span class="dot">·</span><span>' + cCount + " " + (cCount === 1 ? "מועמד" : "מועמדים") + "</span>" +
+      statusHTML;
+  }
+
+  function renderVoters(){
+    if (!state.voters.length){
+      voterListEl.innerHTML =
+        '<div class="empty">' +
+          '<div class="empty-icon">' + ICON_PEOPLE + "</div>" +
+          '<div class="empty-title">עדיין אין פקודים</div>' +
+          '<p class="empty-text">הוסיפו פקוד ראשון כדי להתחיל לשייך לו מועמדים ולעקוב אחר הקולות.</p>' +
+          '<button class="btn btn-primary" data-action="add-voter">+ הוסף פקוד</button>' +
+        "</div>";
+      return;
+    }
+    voterListEl.innerHTML = state.voters.map(voterCardHTML).join("");
+  }
+
+  function voterCardHTML(v){
+    const st = voterStatus(v);
+    const badgeClass = st.belowMin ? "badge-warn" : (st.full ? "badge-full" : "badge-ok");
+    const chips = v.selections.map(cid => {
+      const c = findCandidate(cid);
+      if (!c) return "";
+      return '<span class="chip"><span class="chip-name">' + esc(c.name) + '</span>' +
+        '<button class="chip-x" data-action="remove-selection" data-voter="' + v.id + '" data-candidate="' + cid + '" aria-label="הסר את ' + esc(c.name) + '">×</button></span>';
+    }).join("");
+    const hasAvailable = state.candidates.some(c => !v.selections.includes(c.id));
+    const canAdd = !st.full && hasAvailable;
+    const addLabel = st.full ? "הגעת למקסימום 8"
+      : (state.candidates.length === 0 ? "הוסיפו מועמדים תחילה"
+      : (!hasAvailable ? "כל המועמדים נבחרו" : "+ הוסף מועמד"));
+    let status = "";
+    if (st.belowMin) status = '<div class="voter-warn">⚠ חסרים עוד ' + (MIN - st.count) + " מועמדים (מינימום " + MIN + ")</div>";
+    else if (st.valid) status = '<div class="voter-valid">✓ מספר הבחירות תקין</div>';
+
+    return '<article class="card voter-card' + (justAdded.has(v.id) ? " just-added" : "") + '" data-voter="' + v.id + '">' +
+      '<div class="voter-head">' +
+        '<button class="name voter-name" data-action="edit-voter-name" data-id="' + v.id + '" title="לחצו לעריכת השם">' + esc(v.name) + "</button>" +
+        '<div class="voter-meta">' +
+          '<span class="count-badge ' + badgeClass + '">' + st.count + " מתוך " + MAX + "</span>" +
+          '<button class="icon-btn" data-action="delete-voter" data-voter="' + v.id + '" aria-label="מחק פקוד">' + TRASH + "</button>" +
+        "</div>" +
+      "</div>" +
+      '<div class="voter-body">' +
+        '<div class="chips">' + (chips || '<span class="chips-empty">לא נבחרו מועמדים עדיין</span>') + "</div>" +
+        '<button class="add-slot' + (canAdd ? "" : " is-disabled") + '" data-action="open-add-menu" data-voter="' + v.id + '"' + (canAdd ? "" : ' aria-disabled="true"') + ">" + esc(addLabel) + "</button>" +
+      "</div>" +
+      status +
+    "</article>";
+  }
+
+  function renderTally(){
+    const cCount = state.candidates.length;
+    if (!cCount){
+      tallyCountEl.textContent = "";
+      tallyListEl.innerHTML =
+        '<div class="empty-aside">' +
+          '<div class="empty-icon">' + ICON_BALLOT + "</div>" +
+          '<div class="empty-title">עדיין אין מועמדים</div>' +
+          '<p class="empty-text">הוסיפו מועמדים כדי לנהל את הרשימה ולספור קולות.</p>' +
+          '<button class="btn btn-soft" data-action="add-candidate">+ הוסף מועמד</button>' +
+        "</div>";
+      return;
+    }
+    const tally = computeTally();
+    const max = tally.reduce((m, t) => Math.max(m, t.votes), 0);
+    const total = tally.reduce((s, t) => s + t.votes, 0);
+    tallyCountEl.textContent = cCount + " מועמדים · " + total + " קולות";
+
+    // Competition ranking: candidates tied on the same vote count share the same place.
+    const ranks = [];
+    for (let i = 0; i < tally.length; i++) {
+      ranks[i] = (i > 0 && tally[i].votes === tally[i - 1].votes) ? ranks[i - 1] : i + 1;
+    }
+
+    tallyListEl.innerHTML = tally.map((t, i) => {
+      const rank = ranks[i];
+      const leader = t.votes > 0 && t.votes === max;
+      const zero = t.votes === 0;
+      const pct = max > 0 ? Math.round((t.votes / max) * 100) : 0;
+      const rankHTML = (t.votes > 0 && rank <= 3)
+        ? '<span class="rank rank-' + rank + '">' + rank + "</span>"
+        : '<span class="rank rank-none"></span>';
+      const isSource = t.candidate.id === transferFrom;
+      return '<div class="tally-row' + (leader ? " is-leader" : "") + (zero ? " is-zero" : "") + (isSource ? " is-source" : "") + (justAdded.has(t.candidate.id) ? " just-added" : "") + '" data-candidate="' + t.candidate.id + '">' +
+        '<div class="tally-bar" style="inline-size:' + pct + '%"></div>' +
+        '<div class="tally-content">' +
+          '<div class="tally-main">' + rankHTML +
+            '<button class="name cand-name" data-action="edit-candidate-name" data-id="' + t.candidate.id + '" title="לחצו לעריכת השם">' + esc(t.candidate.name) + "</button>" +
+            (isSource ? '<span class="src-tag">מוריד ↓</span>' : "") +
+          "</div>" +
+          '<div class="tally-side">' +
+            '<button class="vote-step vote-step-minus" data-action="candidate-minus" data-candidate="' + t.candidate.id + '"' + (canRemoveVote(t.candidate.id) ? "" : " disabled") + ' aria-label="הורד קול">−</button>' +
+            '<span class="vote-count" aria-label="' + t.votes + ' קולות">' + t.votes + "</span>" +
+            '<button class="vote-step vote-step-plus" data-action="candidate-plus" data-candidate="' + t.candidate.id + '"' + (canAddVote(t.candidate.id) ? "" : " disabled") + ' aria-label="הוסף קול">+</button>' +
+            '<button class="icon-btn row-del" data-action="delete-candidate" data-candidate="' + t.candidate.id + '" aria-label="מחק מועמד">' + TRASH + "</button>" +
+          "</div>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  function renderTransferBar(){
+    transferBtnEl.classList.toggle("is-active", transferMode);
+    transferBtnEl.textContent = transferMode ? "✕ בטל העברה" : "⇄ העבר קול";
+    tallyCardEl.classList.toggle("is-transfer", transferMode);
+    if (!transferMode || !state.candidates.length){ transferBannerEl.hidden = true; return; }
+    transferBannerEl.hidden = false;
+    if (!transferFrom){
+      transferBannerEl.className = "transfer-banner";
+      transferBannerEl.textContent = "מצב העברה · בחרו מועמד שממנו יורד קול";
+    } else {
+      transferBannerEl.className = "transfer-banner step-2";
+      transferBannerEl.textContent = "מוריד מ־“" + candName(transferFrom) + "” · בחרו מועמד שאליו יתווסף הקול (או לחצו שוב לביטול)";
+    }
+  }
+
+  /* ---------- Candidate picker menu ---------- */
+  const currentAddBtn = () => openMenuVoterId
+    ? voterListEl.querySelector('[data-action="open-add-menu"][data-voter="' + openMenuVoterId + '"]')
+    : null;
+
+  function onToggleAddMenu(voterId){
+    const v = findVoter(voterId);
+    if (!v || voterStatus(v).full) return;
+    if (!state.candidates.some(c => !v.selections.includes(c.id))) return;
+    if (openMenuVoterId === voterId){ closeMenu(); return; }
+    openAddMenu(voterId);
+  }
+  function openAddMenu(voterId){
+    openMenuVoterId = voterId;
+    menuQuery = "";
+    menuRoot.hidden = false;
+    menuRoot.innerHTML =
+      '<div class="menu" role="dialog" aria-label="הוספת מועמד">' +
+        '<div class="menu-search"><input type="text" id="menuSearch" placeholder="חיפוש מועמד…" aria-label="חיפוש מועמד" autocomplete="off" spellcheck="false"></div>' +
+        '<div class="menu-list" id="menuList"></div>' +
+      "</div>";
+    updateMenuList();
+    positionMenu(currentAddBtn());
+    const s = menuRoot.querySelector("#menuSearch");
+    if (s) s.focus();
+  }
+  function updateMenuList(){
+    const v = findVoter(openMenuVoterId);
+    if (!v){ closeMenu(); return; }
+    const listEl = menuRoot.querySelector("#menuList");
+    if (!listEl) return;
+    const chosen = new Set(v.selections);
+    const available = state.candidates.filter(c => !chosen.has(c.id));
+    const q = menuQuery.trim();
+    const list = q ? available.filter(c => c.name.includes(q)) : available;
+    if (!list.length){
+      listEl.innerHTML = '<div class="menu-empty">' + (available.length ? "אין תוצאות לחיפוש" : "כל המועמדים כבר נבחרו") + "</div>";
+      return;
+    }
+    listEl.innerHTML = list.map(c =>
+      '<button class="menu-item" data-action="pick-candidate" data-candidate="' + c.id + '" role="option">' +
+        '<span class="menu-item-name">' + esc(c.name) + "</span>" +
+        '<span class="menu-item-votes">' + voteCount(c.id) + "</span>" +
+      "</button>"
+    ).join("");
+  }
+  function positionMenu(btn){
+    const menu = menuRoot.querySelector(".menu");
+    if (!btn || !menu) return;
+    const r = btn.getBoundingClientRect();
+    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    const gap = 8;
+    let top = r.bottom + gap;
+    if (top + mh > vh - 8) top = Math.max(8, r.top - gap - mh);
+    let left = r.right - mw; // RTL: align inline-end (right) edges
+    left = Math.max(8, Math.min(left, vw - mw - 8));
+    menu.style.top = top + "px";
+    menu.style.left = left + "px";
+  }
+  function closeMenu(){
+    openMenuVoterId = null;
+    menuRoot.hidden = true;
+    menuRoot.innerHTML = "";
+  }
+  function syncMenu(){
+    if (!openMenuVoterId) return;
+    const v = findVoter(openMenuVoterId);
+    const btn = currentAddBtn();
+    if (!v || voterStatus(v).full || !btn || !state.candidates.some(c => !v.selections.includes(c.id))){
+      closeMenu();
+      return;
+    }
+    updateMenuList();
+    positionMenu(btn);
+  }
+  function onPickCandidate(candId){
+    if (!openMenuVoterId) return;
+    addSelection(openMenuVoterId, candId); // -> commit -> render -> syncMenu
+    if (openMenuVoterId){
+      const s = menuRoot.querySelector("#menuSearch");
+      if (s) s.focus();
+    }
+  }
+
+  /* ---------- Inline editing ---------- */
+  function startInlineEdit(el, type, id){
+    const entity = type === "voter" ? findVoter(id) : findCandidate(id);
+    if (!entity) return;
+    const cur = entity.name;
+    const input = document.createElement("input");
+    input.className = "inline-edit";
+    input.value = cur;
+    input.setAttribute("aria-label", type === "voter" ? "שם הפקוד" : "שם המועמד");
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    el.replaceWith(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const commitEdit = (saveIt) => {
+      if (done) return; done = true;
+      const val = input.value.trim();
+      if (saveIt && val && val !== cur){
+        type === "voter" ? renameVoter(id, val) : renameCandidate(id, val);
+      } else {
+        render(); // restore original
+      }
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter"){ e.preventDefault(); commitEdit(true); }
+      else if (e.key === "Escape"){ e.preventDefault(); commitEdit(false); }
+    });
+    input.addEventListener("blur", () => commitEdit(true));
+  }
+  function autoEditNew(type, id){
+    const sel = type === "voter"
+      ? '[data-action="edit-voter-name"][data-id="' + id + '"]'
+      : '[data-action="edit-candidate-name"][data-id="' + id + '"]';
+    const el = (type === "voter" ? voterListEl : tallyListEl).querySelector(sel);
+    if (el) startInlineEdit(el, type, id);
+  }
+
+  /* ---------- Confirm modal ---------- */
+  function confirmDialog(opts){
+    const o = opts || {};
+    return new Promise((resolve) => {
+      modalRoot.innerHTML =
+        '<div class="modal-backdrop" data-modal="cancel"></div>' +
+        '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">' +
+          '<h2 class="modal-title" id="modalTitle">' + esc(o.title || "אישור") + "</h2>" +
+          '<p class="modal-msg">' + esc(o.message || "") + "</p>" +
+          '<div class="modal-actions">' +
+            '<button class="btn ' + (o.danger ? "btn-danger" : "btn-primary") + '" data-modal="confirm">' + esc(o.confirmText || "אישור") + "</button>" +
+            '<button class="btn btn-ghost" data-modal="cancel">' + esc(o.cancelText || "ביטול") + "</button>" +
+          "</div>" +
+        "</div>";
+      modalRoot.hidden = false;
+      const confirmBtn = modalRoot.querySelector('[data-modal="confirm"]');
+      confirmBtn.focus();
+      const cleanup = (val) => {
+        modalRoot.hidden = true;
+        modalRoot.innerHTML = "";
+        document.removeEventListener("keydown", onKey, true);
+        resolve(val);
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape"){ e.preventDefault(); cleanup(false); }
+        else if (e.key === "Tab"){ trapFocus(e, modalRoot); }
+      };
+      document.addEventListener("keydown", onKey, true);
+      modalRoot.querySelectorAll('[data-modal="cancel"]').forEach(b => { b.onclick = () => cleanup(false); });
+      confirmBtn.onclick = () => cleanup(true);
+    });
+  }
+  function trapFocus(e, container){
+    const f = container.querySelectorAll("button, [href], input, select, [tabindex]:not([tabindex='-1'])");
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+
+  /* ---------- Action handlers ---------- */
+  function onAddVoter(){ const id = addVoter(); autoEditNew("voter", id); }
+  function onAddCandidate(){ const id = addCandidate(); autoEditNew("candidate", id); }
+
+  async function onDeleteVoter(id){
+    const v = findVoter(id);
+    if (!v) return;
+    const ok = await confirmDialog({
+      title: "מחיקת פקוד",
+      message: "למחוק את הפקוד “" + v.name + "”? הבחירות שלו יימחקו.",
+      confirmText: "מחק", danger: true
+    });
+    if (ok){ if (openMenuVoterId === id) closeMenu(); deleteVoter(id); }
+  }
+  async function onDeleteCandidate(id){
+    const c = findCandidate(id);
+    if (!c) return;
+    const votes = voteCount(id);
+    if (votes > 0){
+      const ok = await confirmDialog({
+        title: "מחיקת מועמד",
+        message: "המועמד “" + c.name + "” מופיע אצל " + votes + " " + (votes === 1 ? "פקוד" : "פקודים") + ". מחיקתו תסיר אותו מכל ההצבעות. להמשיך?",
+        confirmText: "מחק", danger: true
+      });
+      if (!ok) return;
+    }
+    deleteCandidate(id);
+  }
+  async function onReset(){
+    const ok = await confirmDialog({
+      title: "איפוס כל הנתונים",
+      message: "פעולה זו תמחק את כל הפקודים והמועמדים ואי אפשר לשחזר. להמשיך?",
+      confirmText: "איפוס", danger: true
+    });
+    if (ok){ closeMenu(); state = { candidates: [], voters: [] }; commit(); }
+  }
+  function toggleTally(){
+    tallyCollapsed = !tallyCollapsed;
+    tallyCardEl.classList.toggle("tally-collapsed", tallyCollapsed);
+    tallyToggleEl.textContent = tallyCollapsed ? "הצג הכל" : "הצג פחות";
+  }
+
+  function showToast(msg){
+    let t = document.getElementById("toast");
+    if (!t){ t = document.createElement("div"); t.id = "toast"; t.className = "toast"; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+  async function copyText(text){
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch(e){ /* fall through to legacy path (e.g. file:// or denied permission) */ }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch(e){ return false; }
+  }
+  async function onCopy(){
+    if (!state.voters.length){ showToast("אין פקודים להעתקה"); return; }
+    const ok = await copyText(buildExportText());
+    showToast(ok ? "הרשימה הועתקה" : "ההעתקה נכשלה — נסו שוב");
+  }
+
+  /* ---------- Event wiring ---------- */
+  document.addEventListener("click", (e) => {
+    // In transfer mode, a click anywhere on a tally row picks that candidate (source, then target).
+    if (transferMode){
+      const row = e.target.closest(".tally-row");
+      if (row && tallyListEl.contains(row)){ onTransferPick(row.dataset.candidate); return; }
+    }
+    const a = e.target.closest("[data-action]");
+    if (!a || a.closest("#modalRoot")) return;
+    const act = a.dataset.action;
+    switch (act){
+      case "add-voter": onAddVoter(); break;
+      case "add-candidate": onAddCandidate(); break;
+      case "reset": onReset(); break;
+      case "copy": onCopy(); break;
+      case "delete-voter": onDeleteVoter(a.dataset.voter); break;
+      case "open-add-menu": onToggleAddMenu(a.dataset.voter); break;
+      case "remove-selection": removeSelection(a.dataset.voter, a.dataset.candidate); break;
+      case "delete-candidate": onDeleteCandidate(a.dataset.candidate); break;
+      case "candidate-minus": onCandidateMinus(a.dataset.candidate); break;
+      case "candidate-plus": onCandidatePlus(a.dataset.candidate); break;
+      case "open-transfer": toggleTransferMode(); break;
+      case "pick-candidate": onPickCandidate(a.dataset.candidate); break;
+      case "edit-voter-name": startInlineEdit(a, "voter", a.dataset.id); break;
+      case "edit-candidate-name": startInlineEdit(a, "candidate", a.dataset.id); break;
+      case "toggle-tally": toggleTally(); break;
+    }
+  });
+
+  menuRoot.addEventListener("input", (e) => {
+    if (e.target.id === "menuSearch"){ menuQuery = e.target.value; updateMenuList(); }
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    if (openMenuVoterId && !e.target.closest(".menu") && !e.target.closest('[data-action="open-add-menu"]')){
+      closeMenu();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!openMenuVoterId) return;
+    if (e.key === "Escape"){ closeMenu(); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp"){
+      const items = Array.prototype.slice.call(menuRoot.querySelectorAll(".menu-item"));
+      if (!items.length) return;
+      e.preventDefault();
+      const idx = items.indexOf(document.activeElement);
+      let next;
+      if (e.key === "ArrowDown") next = items[idx < 0 ? 0 : Math.min(items.length - 1, idx + 1)];
+      else next = idx <= 0 ? items[idx < 0 ? items.length - 1 : 0] : items[idx - 1];
+      if (next) next.focus();
+    }
+  });
+
+  function reposition(){ if (openMenuVoterId) positionMenu(currentAddBtn()); }
+  window.addEventListener("scroll", reposition, true);
+  window.addEventListener("resize", reposition);
+
+  /* ---------- Init ---------- */
+  render();
+})();
+</script>
+</body>
+</html>
